@@ -163,7 +163,7 @@ body.priv .pv{filter:blur(2.4vh)}
 <div id="ss"></div>
 <script>
 'use strict';
-const VER='2026-11-27.1'; // bei jeder Änderung hochzählen – die Anzeige lädt sich dann selbst neu
+const VER='2026-12-09.1'; // bei jeder Änderung hochzählen – die Anzeige lädt sich dann selbst neu
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},raw(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const VIEWS={pf:'Portfolio',mv:'Gewinner & Verlierer heute',dv:'Dividenden',nx:'Nächste Dividenden',ch:'Dividenden pro Monat'};
@@ -226,11 +226,18 @@ async function pull(){
 
 async function quotes(){
  if(DEMO)return;if(!C.w||!D)return;const H=holdings().filter(h=>h.q>1e-4&&h.isin);const kk=LS.get('dtk',{}),hd={};if(kk.td)hd['x-td-key']=kk.td;if(kk.fmp)hd['x-fmp-key']=kk.fmp;
- await Promise.all(H.map(async h=>{const o=Q[h.t]||{};try{const r=await fetch(`${C.w}/quote?isin=${encodeURIComponent(h.isin)}${o.sym?'&sym='+encodeURIComponent(o.sym):''}`,Object.keys(hd).length?{headers:hd}:undefined),j=await r.json();
+ await Promise.all(H.map(async h=>{const o=Q[h.t]||{};try{const r=await fetch(`${C.w}/quote?isin=${encodeURIComponent(h.isin)}${o.sym?'&sym='+encodeURIComponent(o.sym):''}&_=${Date.now()}`,Object.assign({cache:'no-store'},Object.keys(hd).length?{headers:hd}:{})),j=await r.json();
   if(j.ok&&j.eur>0)Q[h.t]={p:j.eur,pc:j.prevEur,sym:j.sym,ts:j.time||Date.now()}}catch(e){}}));
  await t212(H);LS.set('dd_q',Q)}
 // Trading 212 (über den Worker, wie in der Tracker-App): aktueller Kurs je ISIN; Vortag bleibt aus dem Kursabruf
-let T2={ok:null,msg:''};
+let T2={ok:null,msg:''},SN=null;
+// Trading-212-Aufzeichnung im Worker (/snaps): Punkte [Zeit, Depotwert, investiert] – derselbe Wert wie in der Tracker-App
+async function snaps(){if(DEMO||!C.w||!C.t2){SN=null;return}
+ try{const j=await(await fetch(`${C.w}/snaps?k=${encodeURIComponent(C.t2)}&days=4&_=${Date.now()}`,{cache:'no-store'})).json();
+  if(!j.ok){SN={err:j.error||'Fehler'};return}const pts=[];Object.keys(j.days||{}).forEach(d=>(j.days[d].pts||[]).forEach(p=>pts.push(p)));pts.sort((a,b)=>a[0]-b[0]);
+  if(!pts.length){SN={err:'noch keine Aufzeichnung'};return}const L=pts[pts.length-1],m0=new Date(L[0]*1000);m0.setHours(0,0,0,0);
+  const P=[...pts].reverse().find(p=>p[0]*1000<m0.getTime());SN={t:L[0]*1000,val:+L[1],inv:+L[2],pv:P?+P[1]:null,pi:P?+P[2]:null}}
+ catch(e){SN={err:'Worker nicht erreichbar'}}}
 async function t212(H){if(!C.t2||!C.w){T2={ok:null,msg:''};return}
  try{const j=await(await fetch(`${C.w}/t212?k=${encodeURIComponent(C.t2)}`,{cache:'no-store'})).json();
   if(!j.ok){T2={ok:false,msg:j.error||'Fehler'};return}
@@ -308,8 +315,10 @@ function calc(){
   if(i<=0)divs.filter(x=>ym(x.d)==k).forEach(x=>A[x.t]=(A[x.t]||0)+x.a);
   if(i>=0)fc.filter(x=>x.k==k).forEach(x=>F[x.t]=(F[x.t]||0)+x.a);
   const sa=Object.values(A).reduce((s,v)=>s+v,0),sf=Object.values(F).reduce((s,v)=>s+v,0);bars.push({k,m:d.getMonth(),y:d.getFullYear(),A,F,a:sa,f:sf,cur:i==0})}
+ // Echter Depotwert von Trading 212, wenn die Aufzeichnung frisch ist (max. 3 Tage alt, z. B. übers Wochenende)
+ let src='rechnung';if(SN&&SN.val>0&&Date.now()-SN.t<3.5*864e5){val=SN.val;if(SN.inv>0)cost=SN.inv;day=SN.pv>0?(SN.val-SN.inv)-(SN.pv-(SN.pi||SN.inv)):day;qc=act.length;src='t212'}
  mov.sort((a,b)=>b.c-a.c);
- return{val,day,cost,gain:val-cost,qc,n:act.length,mov,dm,dy,dttm,dall,avg:dttm/12,yoc:cost?dttm/cost*100:0,fc,fyRest,f12,bars,today}}
+ return{val,day,cost,gain:val-cost,qc,src,n:act.length,mov,dm,dy,dttm,dall,avg:dttm/12,yoc:cost?dttm/cost*100:0,fc,fyRest,f12,bars,today}}
 
 // ---------- Count-up ----------
 function countUp(root){root.querySelectorAll('[data-cu]').forEach(el=>{const to=+el.dataset.cu,fmt=el.dataset.f||'eur',t0=performance.now(),dur=1300;
@@ -422,12 +431,13 @@ function show(i,dir=1){if(!D||!R){empty();return}
  [...$('#dots').children].forEach((d,j)=>d.classList.toggle('on',j==idx));t0=performance.now()}
 function tick(n){if(!paused&&R&&list.length>1){const p=Math.min(1,(n-t0)/(((+C.dur[list[idx]])||C.iv)*1000));$('#prog').style.width=p*100+'%';if(p>=1)show(idx+1)}else if(!paused)$('#prog').style.width=R?'100%':'0';raf=requestAnimationFrame(tick)}
 function status(){const t=lastSync?new Date(lastSync).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'–';$('#sts').textContent=(syncErr&&D?'⚠ offline · ':'')+'Stand '+t+(D&&D.src=='lokal'?' (lokal)':'')}
-async function refresh(first){await pull();if(D){R=calc();if(first)show(0)}status();await quotes();if(D){R=calc();if(first)show(idx);status()}if(!D)empty()}
+async function refresh(first){await Promise.all([pull(),snaps()]);if(D){R=calc();if(first)show(0)}status();await quotes();if(D){R=calc();if(first)show(idx);status()}if(!D)empty()}
 setInterval(()=>{$('#clk').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})},1000);
 $('#clk').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 // Neue Version auf GitHub? Dann neu laden.
 async function upd(){if(location.protocol=='file:')return;try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER)location.reload()}catch(e){}}
 setInterval(async()=>{await upd();await refresh(false)},2*60*60*1000);
+setInterval(async()=>{await snaps();if(D){R=calc();if(list[idx]=='pf')show(idx)}},15*60*1000);
 // Mitternacht/Tageswechsel: neu rechnen
 setInterval(()=>{if(D){R=calc()}},60*60*1000);
 
@@ -436,7 +446,7 @@ let mvT=0;document.addEventListener('mousemove',()=>{document.body.classList.add
 $('#st').addEventListener('click',e=>{if(!R)return openCfg();show(idx+(e.clientX<innerWidth/3?-1:1))});
 document.addEventListener('keydown',e=>{if($('#cfg').open)return;if(e.key=='ArrowRight')show(idx+1);else if(e.key=='ArrowLeft')show(idx-1);else if(e.key==' '){paused=!paused;document.body.classList.toggle('paused',paused);t0=performance.now()-(paused?0:0);e.preventDefault()}else if(e.key=='s'||e.key=='S'){e.preventDefault();openCfg()}else if(e.key=='r'||e.key=='R'){upd();refresh(true)}else if(e.key=='u'||e.key=='U')SS.preview()});
 $('#gear').addEventListener('click',e=>{e.stopPropagation();openCfg()});
-function openCfg(){$('#cw').value=C.w;$('#cc').value=C.c;$('#ct2').value=C.t2||'';$('#ct2s').textContent=T2.msg?(T2.ok?'✓ ':'⚠ ')+T2.msg:(C.t2?'':'Leer = Trading 212 aus');$('#ci').value=C.iv;$('#cpv').checked=!!C.priv;
+function openCfg(){$('#cw').value=C.w;$('#cc').value=C.c;$('#ct2').value=C.t2||'';$('#ct2s').textContent=(T2.msg?(T2.ok?'✓ ':'⚠ ')+T2.msg:(C.t2?'':'Leer = Trading 212 aus'))+(SN?(SN.err?' · Depotwert-Aufzeichnung: '+SN.err:' · Depotwert von Trading 212, Stand '+new Date(SN.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'');$('#ci').value=C.iv;$('#cpv').checked=!!C.priv;
  $('#cp').innerHTML=((D&&D.names)||[C.p||'']).map(n=>`<option ${n==(D&&D.p)?'selected':''}>${esc(n)}</option>`).join('');
  document.querySelectorAll('#cfg input[type=checkbox][value]').forEach(b=>b.checked=(C.views||[]).includes(b.value));document.querySelectorAll('#cfg input[data-d]').forEach(b=>b.value=C.dur[b.dataset.d]||C.iv);$('#ctr').value=C.tr||'glide';$('#csp').value=C.sp||'n';$('#cst').textContent='';$('#cver').textContent=VER;const z=Object.assign({t:10,st:'dig',op:.55},C.ss||{});$('#csst').value=z.t;$('#cssy').value=z.st;$('#csop').value=Math.round(z.op*100);$('#cfg').showModal()}
 $('#cx').onclick=()=>$('#cfg').close();
@@ -446,7 +456,7 @@ $('#ct2t').onclick=async e=>{e.preventDefault();const w=normW($('#cw').value),k=
 $('#call').onclick=e=>{e.preventDefault();const v=Math.max(3,+$('#ci').value||12);document.querySelectorAll('#cfg input[data-d]').forEach(b=>b.value=v)};
 $('#csv').onclick=async()=>{const nw=normW($('#cw').value),nc=$('#cc').value.trim(),np=$('#cp').value,nt=$('#ct2').value.trim();const ch=nw!=C.w||nc!=C.c||np!=C.p,cht=nt!=(C.t2||'');C.t2=nt;
  C.w=nw;C.c=nc;C.p=np;C.iv=Math.max(4,+$('#ci').value||12);C.priv=$('#cpv').checked;C.ss={t:+$('#csst').value,st:$('#cssy').value,op:+$('#csop').value/100};C.tr=$('#ctr').value;C.sp=$('#csp').value;C.dur={};document.querySelectorAll('#cfg input[data-d]').forEach(b=>{const v=+b.value;if(v>=3)C.dur[b.dataset.d]=v});C.views=[...document.querySelectorAll('#cfg input[type=checkbox][value]:checked')].map(b=>b.value);
- LS.set('dd_cfg',C);build();if(ch){$('#cst').textContent='Lade Daten …';D=null;await refresh(true);$('#cst').textContent=D?'Gespeichert.':'Fehler: '+syncErr;if(D)setTimeout(()=>$('#cfg').close(),600)}else{$('#cfg').close();if(cht&&D){await quotes();R=calc()}if(R)show(idx)}};
+ LS.set('dd_cfg',C);build();if(ch){$('#cst').textContent='Lade Daten …';D=null;await refresh(true);$('#cst').textContent=D?'Gespeichert.':'Fehler: '+syncErr;if(D)setTimeout(()=>$('#cfg').close(),600)}else{$('#cfg').close();if(cht&&D){await Promise.all([quotes(),snaps()]);R=calc()}if(R)show(idx)}};
 
 // ---------- Start ----------
 build();if(D){R=calc();show(0);status()}refresh(!D);requestAnimationFrame(tick);
