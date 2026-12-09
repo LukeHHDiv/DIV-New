@@ -37,7 +37,7 @@ body.paused #pz{display:inline}
 .lbl{font-size:3.2vh;color:var(--mu);font-weight:500;letter-spacing:.01em}
 /* Portfolio */
 .pf{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.pf .big{font-size:31vh}
+.pf .big{font-size:27vh}
 .pf .chips{justify-content:center;margin-top:4vh}
 .pf .chip{display:flex;align-items:center;gap:1.6vw;font-size:4.6vh;padding:1.2vh 2vw}
 .pf .chip .sep{width:1px;height:4vh;background:var(--ln)}
@@ -165,13 +165,13 @@ body.priv .pv{filter:blur(2.4vh)}
   <label>Uhr <select id="cssy"><option value="dig">Digital – schlicht</option><option value="flip">Klappzahlen</option><option value="ana">Analog – minimal</option><option value="vin">Analog – vintage</option></select></label>
   <label>Helligkeit <input type="range" id="csop" min="15" max="100" step="5" style="width:120px"></label>
   <button type="button" class="sec" id="cssv" style="padding:5px 10px">Vorschau</button></div>
- <p class="hint">Version <span id="cver"></span> · Bedienung: Klick rechts = weiter, links = zurück, U = Uhr sofort, Leertaste = Pause, S = Einstellungen. Daten und Kurse (Trading 212, sonst Kursdienst) werden alle 2 Stunden neu geladen (Taste R = sofort).</p>
+ <p class="hint">Version <span id="cver"></span> · Bedienung: Klick rechts = weiter, links = zurück, U = Uhr sofort, Leertaste = Pause, S = Einstellungen. Daten und Kurse werden zur Börsenzeit alle 5 Minuten, sonst alle 30 Minuten neu geladen (Taste R = sofort).</p>
  <div class="row"><button id="csv">Speichern</button><button class="sec" id="cx">Abbrechen</button><span id="cst" class="hint"></span></div>
 </dialog>
 <div id="ss"></div>
 <script>
 'use strict';
-const VER='2026-12-09.2'; // bei jeder Änderung hochzählen – die Anzeige lädt sich dann selbst neu
+const VER='2026-12-09.4'; // bei jeder Änderung hochzählen – die Anzeige lädt sich dann selbst neu
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},raw(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const VIEWS={pf:'Portfolio',kv:'Kursverlauf',mv:'Gewinner & Verlierer heute',dv:'Dividenden',nx:'Nächste Dividenden',ch:'Dividenden pro Monat'};
@@ -326,7 +326,7 @@ function calc(){
   if(i>=0)fc.filter(x=>x.k==k).forEach(x=>F[x.t]=(F[x.t]||0)+x.a);
   const sa=Object.values(A).reduce((s,v)=>s+v,0),sf=Object.values(F).reduce((s,v)=>s+v,0);bars.push({k,m:d.getMonth(),y:d.getFullYear(),A,F,a:sa,f:sf,cur:i==0})}
  // Echter Depotwert von Trading 212, wenn die Aufzeichnung frisch ist (max. 3 Tage alt, z. B. übers Wochenende)
- let src='rechnung';if(!DEMO&&SN&&SN.val>0&&Date.now()-SN.t<3.5*864e5){val=SN.val;if(SN.inv>0)cost=SN.inv;day=SN.pv>0?(SN.val-SN.inv)-(SN.pv-(SN.pi||SN.inv)):day;qc=act.length;src='t212'}
+ let src='rechnung';
  mov.sort((a,b)=>b.c-a.c);
  return{val,day,cost,gain:val-cost,qc,src,n:act.length,mov,dm,dy,dttm,dall,avg:dttm/12,yoc:cost?dttm/cost*100:0,fc,fyRest,f12,bars,today}}
 
@@ -338,7 +338,7 @@ const cu=(v,f='eur',cls='')=>`<span class="num ${/^pc/.test(f)?'':'pv'} ${cls}" 
 
 // ---------- Ansichten ----------
 function vPF(R){const dc=R.val-R.day,dp=dc?R.day/dc*100:0,gp=R.cost?R.gain/R.cost*100:0;
- return`<div class="pf"><div class="big num pv" data-cu="${R.val}" data-f="eur0">${eur0(0)}</div>
+ return`<div class="pf"><div class="big num pv" data-cu="${R.val}" data-f="eur">${eur(0)}</div>
  <div class="chips"><div class="chip"><span><small>heute</small><span class="${dp>=0?'up':'dn'}">${cu(dp,'pct')}</span></span><span class="sep"></span><span><small>gesamt</small><span class="${gp>=0?'up':'dn'}">${cu(gp,'pct')}</span></span></div>
  ${R.qc<R.n?`<div class="chip" style="font-size:2.8vh;color:var(--mu)">${R.n-R.qc} ohne Kurs</div>`:''}</div></div>`}
 function vMV(R){const L=[...R.mov].sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,10).sort((a,b)=>b.c-a.c),mx=Math.max(.01,...L.map(x=>Math.abs(x.c)));
@@ -467,8 +467,11 @@ setInterval(()=>{$('#clk').textContent=new Date().toLocaleTimeString('de-DE',{ho
 $('#clk').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 // Neue Version auf GitHub? Dann neu laden.
 async function upd(){if(location.protocol=='file:')return;try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);if(m&&m[1]!==VER)location.reload()}catch(e){}}
-setInterval(async()=>{await upd();await refresh(false)},2*60*60*1000);
-setInterval(async()=>{await snaps();if(D){R=calc();if(['pf','kv'].includes(list[idx]))show(idx)}},15*60*1000);
+// Abruf-Takt: Börsenzeit (Mo–Fr 8–22 Uhr) alle 5 Min., sonst alle 30 Min.; App-Update-Prüfung alle 2 Std.
+let lastR=Date.now(),lastU=Date.now(),busy=false;
+setInterval(async()=>{if(busy)return;const n=new Date(),mk=n.getDay()%6!=0&&n.getHours()>=8&&n.getHours()<22,iv=(mk?5:30)*60000;
+ if(Date.now()-lastU>2*36e5){lastU=Date.now();await upd()}
+ if(Date.now()-lastR<iv)return;lastR=Date.now();busy=true;try{await refresh(false);if(D&&['pf','kv','mv'].includes(list[idx]))show(idx)}finally{busy=false}},30000);
 // Mitternacht/Tageswechsel: neu rechnen
 setInterval(()=>{if(D){R=calc()}},60*60*1000);
 
