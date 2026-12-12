@@ -211,7 +211,20 @@ function fcMonthly(h,k){const by=psSer(h.t),ks=Object.keys(by).sort(),cur=addM(n
  let g=1;if(ks.length>=18){const a1=ks.filter(z=>dm(z,cur)<12&&dm(z,cur)>=0).map(z=>by[z]),a0=ks.filter(z=>dm(z,cur)>=12&&dm(z,cur)<24).map(z=>by[z]);if(a1.length>=9&&a0.length>=9){const m1=a1.reduce((s,v)=>s+v,0)/a1.length,m0=a0.reduce((s,v)=>s+v,0)/a0.length;if(m0>0)g=Math.min(1.12,Math.max(.92,m1/m0))}}
  const mAhead=Math.max(0,dm(cur,k));let ps=(same!=null&&same>0?.3*same+.7*tr:tr)*Math.pow(g,mAhead/12);if(tr>0)ps=Math.min(1.5*tr,Math.max(.6*tr,ps));
  return ps>0?h.q*ps:null}
-function fcMonth(h,k){const m0=S.meta[h.t]||{};{const td=new Date().toISOString().slice(0,10);if(payFreq(h.t).n==12&&(m0.ann||[]).some(a=>a.pay&&a.pay>=td&&ym(a.ex)==k&&ym(a.pay)>k))return 0}if(!(+m0.dps>0)&&payFreq(h.t).n==12&&!(m0.ann||[]).some(a=>ym(a.pay||a.ex)==k&&(a.pay||a.ex)>=new Date().toISOString().slice(0,10))){const w=fcMonthly(h,k);if(w>0)return w}
+
+function moSched(t){const m=S.meta[t]||{},ev=((m.ev||{}).ex||[]).map(d=>d[0]).sort();if(ev.length<6)return null;
+ const td=new Date().toISOString().slice(0,10),L=[],byM={};
+ S.tx.filter(x=>x.type=='div'&&x.ticker==t).forEach(x=>{const p=x.date.slice(0,10),e=exMatch(t,p);if(e){const l=Math.round((new Date(p)-new Date(e))/864e5);if(l>=0&&l<=45){L.push([e,l]);(byM[e.slice(5,7)]=byM[e.slice(5,7)]||[]).push(l)}}});
+ if(L.length<4)return null;L.sort((a,b)=>a[0]<b[0]?-1:1);const rec=L.slice(-6).map(x=>x[1]),all=medOf(rec),lagM=mo=>byM[mo]&&byM[mo].length?medOf(byM[mo].slice(-2)):all;
+ const matched=new Set(L.map(x=>x[0])),out=[];
+ ev.filter(e=>!matched.has(e)&&e>addD(td,-45)&&e>L[L.length-1][0]).forEach(e=>out.push({ex:e,pay:addD(e,lagM(e.slice(5,7))),known:1}));
+ let last=out.length?out[out.length-1].ex:ev[ev.length-1];if(last<L[L.length-1][0])last=L[L.length-1][0];
+ const nx=(m.ev||{}).nx;if(nx&&nx.ex&&nx.ex>last&&!out.some(o=>o.ex==nx.ex)){out.push({ex:nx.ex,pay:nx.pay||addD(nx.ex,lagM(nx.ex.slice(5,7))),known:1});last=nx.ex}
+ const wd=new Date(last+'T12:00:00').getDay(),n=Math.ceil(+last.slice(8)/7);
+ for(let i=0;i<15;i++){const b=new Date(+last.slice(0,4),+last.slice(5,7),1,12),mm=b.getMonth(),yy=b.getFullYear();let d=1+((wd-b.getDay()+7)%7)+(Math.min(n,4)-1)*7;if(n>=5){d+=7;if(new Date(yy,mm,d).getMonth()!=mm)d-=7}
+  const ex=yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');out.push({ex,pay:addD(ex,lagM(String(mm+1).padStart(2,'0')))});last=ex}
+ return out.filter(o=>o.pay>=td)}
+function fcMonth(h,k){const m0=S.meta[h.t]||{};{const td=new Date().toISOString().slice(0,10);if(!(+m0.dps>0)&&payFreq(h.t).n==12){const SC=moSched(h.t);if(SC&&SC.length>=6){const A=(m0.ann||[]).filter(a=>a.pay&&a.pay>=td),am=A.map(a=>ym(a.ex)),base=A.filter(a=>ym(a.pay)==k).reduce((s,a)=>s+h.q*a.amt,0),E=SC.filter(o=>ym(o.pay)==k&&!am.includes(ym(o.ex))),w=E.length?fcMonthly(h,k):0;if(E.length&&!(w>0)){}else return base+E.length*(w||0)}}}{const td=new Date().toISOString().slice(0,10);if(payFreq(h.t).n==12&&(m0.ann||[]).some(a=>a.pay&&a.pay>=td&&ym(a.ex)==k&&ym(a.pay)>k))return 0}if(!(+m0.dps>0)&&payFreq(h.t).n==12&&!(m0.ann||[]).some(a=>ym(a.pay||a.ex)==k&&(a.pay||a.ex)>=new Date().toISOString().slice(0,10))){const w=fcMonthly(h,k);if(w>0)return w}
  const v=fcMonth0(h,k);if(v>0)return v;if(payFreq(h.t).n!=12)return 0;const past=S.tx.filter(t=>t.type=='div'&&t.ticker==h.t).sort((a,b)=>a.date<b.date?-1:1).slice(-4),ps=past.map(t=>{const q=qtyAt(h.t,t.date);return q>0?t.amount/q:0}).filter(x=>x>0);return ps.length?h.q*ps.reduce((a,b)=>a+b,0)/ps.length:0}
 function fcMonth0(h,k){const m=S.meta[h.t]||{};{const A=(m.ann||[]).filter(a=>ym(a.pay||a.ex)==k&&(a.pay||a.ex)>=new Date().toISOString().slice(0,10));if(A.length)return A.reduce((z,a)=>z+h.q*a.amt,0)}const past=S.tx.filter(t=>t.type=='div'&&t.ticker==h.t),cur=addM(new Date(),0),mAhead=(+k.slice(0,4)-+cur.slice(0,4))*12+(+k.slice(5)-+cur.slice(5));
  if(+m.dps>0){const f=+m.freq||4;let mo=(m.mo||'').split(',').map(Number).filter(x=>x>=1&&x<=12);if(!mo.length)mo=[...new Set(past.map(t=>+t.date.slice(5,7)))];if(!mo.length)mo=Array.from({length:f},(_,i)=>(i*12/f|0)+3).map(x=>(x-1)%12+1);return mo.includes(+k.slice(5))?h.q*m.dps/f:0}
@@ -439,7 +452,7 @@ async function syncEv0(silent){const u=gw(),st=$('#wst')||{};if(!u){st.textConte
  const H=withRaw(holdings).filter(h=>h.q>0.0001);WR={};let ok=0,i=0;
  for(const h of H){i++;st.textContent=`Rufe ab … ${i}/${H.length}`;const isin=(rawTx().find(x=>x.ticker==h.t&&x.isin)||{}).isin;if(!isin){WR[h.t]='keine ISIN';continue}
   const m=S.meta[h.t]=S.meta[h.t]||{};try{const r=await fetch(`${u}/div?isin=${encodeURIComponent(isin)}${m.ysym?'&sym='+encodeURIComponent(m.ysym):''}`),j=await r.json();
-   if(j.ok){m.ev={ex:j.divs.map(d=>[d.ex,d.amt]),nx:j.next||null,fx:j.fx||null,cur:j.cur||'',ts:Date.now()};m.ysym=j.sym;ok++;WR[h.t]=`✓ ${j.sym} · ${j.divs.length} Termine${j.next?' · nächster Ex-Tag '+j.next.ex:''}`}else WR[h.t]='✗ '+(j.error||'nichts gefunden')}catch(e){WR[h.t]='✗ Worker nicht erreichbar'}}
+   if(j.ok){m.ev={ex:j.divs.map(d=>[d.ex,d.amt]),nx:j.next||null,fx:j.fx||null,cur:j.cur||'',ts:Date.now()};m.ysym=j.sym;ok++;const nx=j.next;if(nx&&nx.src&&nx.pay&&nx.amt>0){m.ann=(m.ann||[]).filter(x=>x.ex!=nx.ex).concat([{ex:nx.ex,pay:nx.pay,amt:nx.amt,cur:nx.cur||j.cur||'EUR',auto:1}]).sort((x,y)=>x.ex<y.ex?-1:1).slice(-12);FCC={}}WR[h.t]=`✓ ${j.sym} · ${j.divs.length} Termine${nx?' · nächster Ex-Tag '+nx.ex+(nx.src&&nx.pay?' · Zahltag '+nx.pay:''):''}`}else WR[h.t]='✗ '+(j.error||'nichts gefunden')}catch(e){WR[h.t]='✗ Worker nicht erreichbar'}}
  save();st.textContent=`Fertig: ${ok} von ${H.length} Titeln aktualisiert.`;drawW();if(!silent&&ok<H.length)warn(ok==0?'Termine konnten nicht abgerufen werden.':`Für ${H.length-ok} von ${H.length} Titeln gab es keine Termine.`,true)}
 function drawW(){const t=$('#wt');if(t)t.innerHTML=Object.entries(WR).map(([k,v])=>`<tr><td><b class="tn" data-t="${esc(k)}">${esc(nameOf(k)||k)}</b></td><td class="${v[0]=='✓'?'gr':'mu'}" style="text-align:right">${esc(v)}</td></tr>`).join('')}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
