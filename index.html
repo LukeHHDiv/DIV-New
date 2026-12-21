@@ -750,18 +750,18 @@ function itemsFor(){const now=new Date(),cur=addM(now,0),fcA=forecast(24),H=hold
  lastDay=t=>{const d=DV.filter(x=>x.ticker==t).sort((a,b)=>a.date<b.date?-1:1).pop();return d?Math.min(+d.date.slice(8,10),28):15},
  items0=k=>{const base=k<=cur?DV.filter(x=>ym(x.date)==k).map(x=>({t:x.ticker,d:x.date.slice(0,10),a:x.amount,e:0,ex:exMatch(x.ticker,x.date.slice(0,10)),q:qAt(x.ticker,x.date)})):fcA.filter(x=>x.ym==k&&!annItems(k).some(z=>z.t==x.t)).map(x=>{const an=annOf(x.t,k);return {t:x.t,d:an?an.d:k+'-'+String(lastDay(x.t)).padStart(2,'0'),a:x.a,e:an?0:1,ex:an?an.ex:'',q:(hm[x.t]||{}).q||0}});const td=new Date().toISOString().slice(0,10),an=annItems(k).filter(x=>k>cur||(x.d>=td&&!DV.some(v=>v.ticker==x.t&&Math.abs(new Date(v.date.slice(0,10))-new Date(x.d))<=2*864e5)));const rest=k==cur?holdings().filter(h=>h.q>0.0001&&!DV.some(v=>v.ticker==h.t&&ym(v.date)==k)&&!an.some(z=>z.t==h.t)).map(h=>({t:h.t,a:fcMonth(h,k)*fcF(h.t,k)})).filter(x=>x.a>0).map(x=>({t:x.t,d:k+'-'+String(lastDay(x.t)).padStart(2,'0'),a:x.a,e:1,ex:'',q:(hm[x.t]||{}).q||0})).filter(x=>x.d>=td):[];return base.concat(an,rest)};return{items0}}
 function dvYear(){const f=itemsFor(),Y=new Date().getFullYear(),td=new Date().toISOString().slice(0,10),A={};
- for(let m=1;m<=12;m++)f.items0(Y+'-'+String(m).padStart(2,'0')).forEach(x=>{const o=A[x.t]||(A[x.t]={p:0,f:0});if(!x.e&&x.d<=td)o.p+=x.a;else o.f+=x.a});return A}
+ for(let m=1;m<=12;m++)f.items0(Y+'-'+String(m).padStart(2,'0')).forEach(x=>{const o=A[x.t]||(A[x.t]={p:0,f:0,ld:'',fd:'9'});if(!x.e&&x.d<=td){o.p+=x.a;if(x.d>o.ld)o.ld=x.d}else{o.f+=x.a;if(x.d<o.fd)o.fd=x.d}});return A}
 function dvCap(el){const c=$('#dvcap');if(c)c.textContent=el.dataset.c}
-function dvTile(){window.DVD=null;const Y=new Date().getFullYear(),A=dvYear(),pr={};dvTx().forEach(x=>{if(x.ticker&&x.date.slice(0,4)==String(Y-1))pr[x.ticker]=(pr[x.ticker]||0)+x.amount});
+function dvTile(){window.DVD=null;const Y=new Date().getFullYear(),A=dvYear(),pr={},prd={};dvTx().forEach(x=>{if(x.ticker&&x.date.slice(0,4)==String(Y-1)){pr[x.ticker]=(pr[x.ticker]||0)+x.amount;if(x.date>(prd[x.ticker]||''))prd[x.ticker]=x.date}});
  const act=new Set(holdings().filter(h=>h.q>0.0001).map(h=>h.t)),TH=20,nm=t=>nameOf(t)||t;
- const cu=Object.entries(A).map(([t,o])=>({t,p:o.p,f:o.f,v:o.p+o.f})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
- const pl=Object.entries(pr).map(([t,v])=>({t,p:v,f:0,v})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
+ const cu=Object.entries(A).map(([t,o])=>({t,p:o.p,f:o.f,v:o.p+o.f,ld:o.ld,fd:o.fd})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
+ const pl=Object.entries(pr).map(([t,v])=>({t,p:v,f:0,v,ld:prd[t]||'',fd:'9'})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
  const P=cu.reduce((s,x)=>s+x.p,0),F=cu.reduce((s,x)=>s+x.f,0),T=P+F,PT=pl.reduce((s,x)=>s+x.v,0),mx=Math.max(T,PT,1);
- const grp=l=>{const S=[],so={n:[],p:0,f:0},sv={n:[],p:0,f:0};l.forEach(x=>{if(!act.has(x.t)){sv.n.push(x);sv.p+=x.p;sv.f+=x.f}else if(x.v>=TH)S.push({c:tcol(x.t),p:x.p,f:x.f,n:esc(nm(x.t))});else{so.n.push(x);so.p+=x.p;so.f+=x.f}});
-  const lst=(g,lab,c)=>{if(!g.n.length)return;g.n.sort((a,b)=>b.v-a.v);const s=g.n.slice(0,4).map(x=>esc(nm(x.t))+' '+eur(x.v)).join(', ')+(g.n.length>4?' + '+(g.n.length-4)+' weitere':'');S.push({c,p:g.p,f:g.f,n:lab+' ('+g.n.length+')',x:s})};
+ const grp=l=>{const S=[],so={n:[],p:0,f:0,ld:'',fd:'9'},sv={n:[],p:0,f:0,ld:'',fd:'9'},ad=(g,x)=>{g.n.push(x);g.p+=x.p;g.f+=x.f;if(x.ld>g.ld)g.ld=x.ld;if(x.fd<g.fd)g.fd=x.fd};l.forEach(x=>{if(!act.has(x.t))ad(sv,x);else if(x.v>=TH)S.push({c:tcol(x.t),p:x.p,f:x.f,n:esc(nm(x.t)),ld:x.ld,fd:x.fd});else ad(so,x)});
+  const lst=(g,lab,c)=>{if(!g.n.length)return;g.n.sort((a,b)=>b.v-a.v);const s=g.n.slice(0,4).map(x=>esc(nm(x.t))+' '+eur(x.v)).join(', ')+(g.n.length>4?' + '+(g.n.length-4)+' weitere':'');S.push({c,p:g.p,f:g.f,n:lab+' ('+g.n.length+')',x:s,ld:g.ld,fd:g.fd})};
   lst(so,'Sonstige &lt; 20 €','#8d8f99');lst(sv,'Verkaufte Titel','#5b5d66');return S};
  const seg=(c,v,fo,cap)=>`<div class="rcs${fo?' f':''}" data-c="${cap}" onclick="dvCap(this)" style="flex:${v.toFixed(4)} 1 0;${fo?`background:color-mix(in srgb,${c} 15%,transparent);border:1.2px dashed ${c}`:`background:${c}`}"></div>`;
- const bar=(S,lab)=>S.map(g=>(g.p>0.004?seg(g.c,g.p,0,`${g.n} · ${eur(g.p)} · ${lab}${g.x?' — '+g.x:''}`):'')+(g.f>0.004?seg(g.c,g.f,1,`${g.n} · ${eur(g.f)} · Prognose${g.x?' — '+g.x:''}`):'')).join('');
+ const bar=(S,lab)=>S.filter(g=>g.p>0.004).sort((a,b)=>a.ld<b.ld?-1:a.ld>b.ld?1:0).map(g=>seg(g.c,g.p,0,`${g.n} · ${eur(g.p)} · ${lab}${g.x?' — '+g.x:''}`)).join('')+S.filter(g=>g.f>0.004).sort((a,b)=>a.fd<b.fd?-1:a.fd>b.fd?1:0).map(g=>seg(g.c,g.f,1,`${g.n} · ${eur(g.f)} · Prognose${g.x?' — '+g.x:''}`)).join('');
  const b26=bar(grp(cu),'gezahlt'),b25=bar(grp(pl),String(Y-1));
  const d=PT>0?(T/PT-1)*100:null;
  return `<div class="row"><span class="mu">Dividenden ${Y}</span>${d==null?'':`<span class="rcd${d<0?' n':''}">${d>=0?'+':'−'}${Math.abs(d).toFixed(0)} % zum Vorjahr</span>`}</div>
