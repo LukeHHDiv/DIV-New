@@ -753,11 +753,16 @@ function dvYear(){const f=itemsFor(),Y=new Date().getFullYear(),td=new Date().to
  for(let m=1;m<=12;m++)f.items0(Y+'-'+String(m).padStart(2,'0')).forEach(x=>{const o=A[x.t]||(A[x.t]={p:0,f:0});if(!x.e&&x.d<=td)o.p+=x.a;else o.f+=x.a});return A}
 function dvCap(el){const c=$('#dvcap');if(c)c.textContent=el.dataset.c}
 function dvTile(){window.DVD=null;const Y=new Date().getFullYear(),A=dvYear(),pr={};dvTx().forEach(x=>{if(x.ticker&&x.date.slice(0,4)==String(Y-1))pr[x.ticker]=(pr[x.ticker]||0)+x.amount});
+ const act=new Set(holdings().filter(h=>h.q>0.0001).map(h=>h.t)),TH=20,nm=t=>nameOf(t)||t;
  const cu=Object.entries(A).map(([t,o])=>({t,p:o.p,f:o.f,v:o.p+o.f})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
- const ord=cu.map(x=>x.t);Object.keys(pr).forEach(t=>{if(!ord.includes(t))ord.push(t)});
- const P=cu.reduce((s,x)=>s+x.p,0),F=cu.reduce((s,x)=>s+x.f,0),T=P+F,PT=Object.values(pr).reduce((a,b)=>a+b,0),mx=Math.max(T,PT,1);
- const seg=(t,v,fo,lab)=>{const c=tcol(t),nm=esc(nameOf(t)||t);return `<div class="rcs${fo?' f':''}" data-c="${nm} · ${eur(v)} · ${lab}" onclick="dvCap(this)" style="flex:${v.toFixed(4)} 1 0;${fo?`background:color-mix(in srgb,${c} 15%,transparent);border:1.2px dashed ${c}`:`background:${c}`}"></div>`};
- const b26=cu.map(x=>(x.p>0.004?seg(x.t,x.p,0,'gezahlt'):'')+(x.f>0.004?seg(x.t,x.f,1,'Prognose'):'')).join(''),b25=ord.filter(t=>pr[t]>0.004).map(t=>seg(t,pr[t],0,Y-1)).join('');
+ const pl=Object.entries(pr).map(([t,v])=>({t,p:v,f:0,v})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
+ const P=cu.reduce((s,x)=>s+x.p,0),F=cu.reduce((s,x)=>s+x.f,0),T=P+F,PT=pl.reduce((s,x)=>s+x.v,0),mx=Math.max(T,PT,1);
+ const grp=l=>{const S=[],so={n:[],p:0,f:0},sv={n:[],p:0,f:0};l.forEach(x=>{if(!act.has(x.t)){sv.n.push(x);sv.p+=x.p;sv.f+=x.f}else if(x.v>=TH)S.push({c:tcol(x.t),p:x.p,f:x.f,n:esc(nm(x.t))});else{so.n.push(x);so.p+=x.p;so.f+=x.f}});
+  const lst=(g,lab,c)=>{if(!g.n.length)return;g.n.sort((a,b)=>b.v-a.v);const s=g.n.slice(0,4).map(x=>esc(nm(x.t))+' '+eur(x.v)).join(', ')+(g.n.length>4?' + '+(g.n.length-4)+' weitere':'');S.push({c,p:g.p,f:g.f,n:lab+' ('+g.n.length+')',x:s})};
+  lst(so,'Sonstige &lt; 20 €','#8d8f99');lst(sv,'Verkaufte Titel','#5b5d66');return S};
+ const seg=(c,v,fo,cap)=>`<div class="rcs${fo?' f':''}" data-c="${cap}" onclick="dvCap(this)" style="flex:${v.toFixed(4)} 1 0;${fo?`background:color-mix(in srgb,${c} 15%,transparent);border:1.2px dashed ${c}`:`background:${c}`}"></div>`;
+ const bar=(S,lab)=>S.map(g=>(g.p>0.004?seg(g.c,g.p,0,`${g.n} · ${eur(g.p)} · ${lab}${g.x?' — '+g.x:''}`):'')+(g.f>0.004?seg(g.c,g.f,1,`${g.n} · ${eur(g.f)} · Prognose${g.x?' — '+g.x:''}`):'')).join('');
+ const b26=bar(grp(cu),'gezahlt'),b25=bar(grp(pl),String(Y-1));
  const d=PT>0?(T/PT-1)*100:null;
  return `<div class="row"><span class="mu">Dividenden ${Y}</span>${d==null?'':`<span class="rcd${d<0?' n':''}">${d>=0?'+':'−'}${Math.abs(d).toFixed(0)} % zum Vorjahr</span>`}</div>
  <div class="rcb"><div class="row rcl"><span class="mu">${Y}</span><b>${eur(T)}</b></div><div class="rct"><div class="rci" style="width:${(T/mx*100).toFixed(2)}%">${b26||'<span class="mu">Noch keine Dividenden</span>'}</div></div>${F>0.004?`<div class="mu rcs2">davon ${eur(P)} gezahlt · ${eur(F)} Prognose</div>`:''}</div>
