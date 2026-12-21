@@ -757,9 +757,9 @@ function dvTile(){window.DVD=null;const Y=new Date().getFullYear(),A=dvYear(),pr
  const cu=Object.entries(A).map(([t,o])=>({t,p:o.p,f:o.f,v:o.p+o.f,ld:o.ld,fd:o.fd})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
  const pl=Object.entries(pr).map(([t,v])=>({t,p:v,f:0,v,ld:prd[t]||'',fd:'9'})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v);
  const P=cu.reduce((s,x)=>s+x.p,0),F=cu.reduce((s,x)=>s+x.f,0),T=P+F,PT=pl.reduce((s,x)=>s+x.v,0),mx=Math.max(T,PT,1);
- const grp=l=>{const S=[],so={n:[],p:0,f:0,ld:'',fd:'9'},sv={n:[],p:0,f:0,ld:'',fd:'9'},ad=(g,x)=>{g.n.push(x);g.p+=x.p;g.f+=x.f;if(x.ld>g.ld)g.ld=x.ld;if(x.fd<g.fd)g.fd=x.fd};l.forEach(x=>{if(!act.has(x.t))ad(sv,x);else if(x.v>=TH)S.push({c:tcol(x.t),p:x.p,f:x.f,n:esc(nm(x.t)),ld:x.ld,fd:x.fd});else ad(so,x)});
+ const grp=l=>{const S=[],so={n:[],p:0,f:0,ld:'',fd:'9'},sv={n:[],p:0,f:0,ld:'',fd:'9'},ad=(g,x)=>{g.n.push(x);g.p+=x.p;g.f+=x.f;if(x.ld>g.ld)g.ld=x.ld;if(x.fd<g.fd)g.fd=x.fd};l.forEach(x=>{if(!act.has(x.t))ad(sv,x);else S.push({c:tcol(x.t),p:x.p,f:x.f,n:esc(nm(x.t)),ld:x.ld,fd:x.fd})});
   const lst=(g,lab,c)=>{if(!g.n.length)return;g.n.sort((a,b)=>b.v-a.v);const s=g.n.slice(0,4).map(x=>esc(nm(x.t))+' '+eur(x.v)).join(', ')+(g.n.length>4?' + '+(g.n.length-4)+' weitere':'');S.push({c,p:g.p,f:g.f,n:lab+' ('+g.n.length+')',x:s,ld:g.ld,fd:g.fd})};
-  lst(so,'Sonstige &lt; 20 €','#8d8f99');lst(sv,'Verkaufte Titel','#5b5d66');return S};
+  lst(sv,'Verkaufte Titel','#5b5d66');return S};
  const seg=(c,v,fo,cap)=>`<div class="rcs${fo?' f':''}" data-c="${cap}" onclick="dvCap(this)" style="flex:${v.toFixed(4)} 1 0;${fo?`background:color-mix(in srgb,${c} 15%,transparent);border:1.2px dashed ${c}`:`background:${c}`}"></div>`;
  const bar=(S,lab)=>S.filter(g=>g.p>0.004).sort((a,b)=>a.ld<b.ld?-1:a.ld>b.ld?1:0).map(g=>seg(g.c,g.p,0,`${g.n} · ${eur(g.p)} · ${lab}${g.x?' — '+g.x:''}`)).join('')+S.filter(g=>g.f>0.004).sort((a,b)=>a.fd<b.fd?-1:a.fd>b.fd?1:0).map(g=>seg(g.c,g.f,1,`${g.n} · ${eur(g.f)} · Prognose${g.x?' — '+g.x:''}`)).join('');
  const b26=bar(grp(cu),'gezahlt'),b25=bar(grp(pl),String(Y-1));
