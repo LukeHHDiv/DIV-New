@@ -1167,6 +1167,7 @@ function ptype(t){const m=S.meta[t]||{},nm=(nameOf(t)||t)+' '+(m.hold||[]).slice
  return{main,label:det?main+' · '+det:main}}
 function secOf(t){const m=S.meta[t]||{};if(isETF(t)){const hs=(m.hsec||[]);if(hs.length){const r={};let s=0;hs.forEach(x=>{const k=secN(x[0])||'Unbekannt',w=+x[1]||0;r[k]=(r[k]||0)+w;s+=w});if(s<99.5)r['Nicht zugeordnet (ETF)']=100-s;return Object.entries(r)}const p=ptype(t).main;return[[p=='Aktien-ETF'?'ETF ohne Sektordaten':p.replace('-ETF','').replace('-ETC','').replace('-ETN',''),100]]}
  return[[secN(m.sector)||'Unbekannt',100]]}
+const cName=n=>{if(!n)return 'Unbekannt';const c=CTRN[String(n).toLowerCase()];return c?ctrName(c):n};
 function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:'Tag',sector:'Sektor',region:'Region',country:'Land',type:'Produkttyp'};if(!D[opt.dim])opt.dim='t';
  const lt=!!opt.lt,LIM=opt.dim=='t'?500:opt.lim||15,g={},n={},add=(k,v,c=1)=>{g[k]=(g[k]||0)+v;n[k]=(n[k]||0)+c},nk=s=>String(s||'').toUpperCase().replace(/\..*$/,'').replace(/[^A-Z0-9]/g,''),
  etfs=H.filter(h=>isETF(h.t)),withH=etfs.filter(h=>((S.meta[h.t]||{}).hold||[]).length),withS=etfs.filter(h=>((S.meta[h.t]||{}).hsec||[]).length),direct={};
@@ -1185,7 +1186,8 @@ function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:
   if(lt&&isETF(h.t)){
   if(opt.dim=='t'&&hasW(m,'hold')){let s=0;m.hold.forEach(x=>{const w=Math.min(+x.w||0,100-s);if(w<=0)return;s+=w;add(cn({n:x.n,s:x.s}),v*w/100,1)});if(s<100)add('Sonstige (ETF-Reste)',v*(100-s)/100,0);return}}
   if(opt.dim=='sector'||(opt.dim=='ind'&&isETF(h.t))){secOf(h.t).forEach(([k,w])=>add(k,v*w/100,1));return}
-  add(opt.dim=='t'?cn({n:h.name||h.t,s:m.ysym||m.sym||h.t}):opt.dim=='cur'?curOf(h):opt.dim=='pay'?payOf(h):opt.dim=='yld'?yldOf(h):opt.dim=='pnl'?pnlOf(h):opt.dim=='type'?ptype(h.t).label:opt.dim=='sector'?null:opt.dim=='ind'?(isETF(h.t)?(secOf(h.t).length>1||secOf(h.t)[0][0]!='Unbekannt'?null:'Unbekannt'):(m.ind||'Unbekannt')):(m[opt.dim]||'Unbekannt'),v)});
+  if((opt.dim=='country'||opt.dim=='region')&&isETF(h.t)){const w=wOf(m);if(w&&w.length){let sm=0;w.forEach(x=>{const p=+x[1]||0;if(p<=0)return;sm+=p;add(opt.dim=='country'?cName(x[0]||'Sonstige'):(x[0]||'Sonstige'),v*p/100,1)});if(sm<99.5)add('Nicht zugeordnet (ETF)',v*(100-sm)/100,0);return}add('ETF ohne Länderdaten',v,1);return}
+  add(opt.dim=='t'?cn({n:h.name||h.t,s:m.ysym||m.sym||h.t}):opt.dim=='cur'?curOf(h):opt.dim=='pay'?payOf(h):opt.dim=='yld'?yldOf(h):opt.dim=='pnl'?pnlOf(h):opt.dim=='type'?ptype(h.t).label:opt.dim=='sector'?null:opt.dim=='ind'?(isETF(h.t)?(secOf(h.t).length>1||secOf(h.t)[0][0]!='Unbekannt'?null:'Unbekannt'):(m.ind||'Unbekannt')):opt.dim=='country'?cName(m.country):(m[opt.dim]||'Unbekannt'),v)});
  const so=(a,b)=>(a[0].startsWith('Sonstige')-b[0].startsWith('Sonstige'))||b[1]-a[1];let e=Object.entries(g).filter(x=>x[1]>0).sort(so);
  const keep=e.filter(x=>!x[0].startsWith('Sonstige')),extra=e.filter(x=>x[0].startsWith('Sonstige'));
  const eAll=[...keep,...extra];if(keep.length>LIM){const rest=keep.slice(LIM),sum=rest.reduce((a,x)=>a+x[1],0)+extra.reduce((a,x)=>a+x[1],0),c=rest.reduce((a,x)=>a+n[x[0]],0)+extra.reduce((a,x)=>a+n[x[0]],0);e=[...keep.slice(0,LIM),['Sonstige',sum]];n['Sonstige']=c}else e=[...keep,...extra];
