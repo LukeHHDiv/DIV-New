@@ -165,6 +165,19 @@ body{font-variant-numeric:tabular-nums}
 @media(hover:hover){.btn:hover,.stabs button:not(.on):hover,.sg2 button:not(.on):hover,.per button:not(.on):hover,.c2seg button:not(.on):hover,.atb button:not(.on):hover,.chip2:hover,#menu a:hover{background-color:rgba(255,255,255,.08)}.btn.pri:hover{background-color:var(--ac);filter:brightness(1.15)}tbody tr:hover td{background:rgba(255,255,255,.03)}}
 .btn:active,.stabs button:active,.sg2 button:active,.per button:active,.c2seg button:active,.atb button:active,.chip2:active{background-color:rgba(255,255,255,.12)}.btn.pri:active{background-color:var(--ac);filter:brightness(1.25)}
 button:focus-visible,a:focus-visible,.chip2:focus-visible,summary:focus-visible{outline:2px solid var(--sg);outline-offset:2px}
+.dli.dd{cursor:pointer;border-radius:12px;padding:10px 10px 8px;margin-left:-10px;margin-right:-10px;transition:background .15s}
+.dli.dd.open{background:#17181d}
+.dli.dd .ddt{display:none;margin-top:12px;padding-top:4px;border-top:1px solid var(--ln);cursor:default}
+.dli.dd.open .ddt{display:block}
+.dli.dd>.row>span:first-child:after{content:'›';display:inline-block;margin-left:8px;color:var(--mu);transition:transform .15s}
+.dli.dd.open>.row>span:first-child:after{transform:rotate(90deg)}
+.ddh{font-size:12px;color:var(--mu);margin:8px 0 2px;letter-spacing:.02em}.ddh span{color:var(--tx);margin-left:4px}
+.ddr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06)}
+.ddr:first-of-type{border-top:0}
+.ddn{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.ddn b{font-weight:500;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ddv{text-align:right;white-space:nowrap;display:flex;flex-direction:column;gap:2px}.ddv b{font-weight:600;font-size:14px}
+.ddn small,.ddv small{font-size:12px;color:var(--mu)}
+.ddm{font-size:12px;color:var(--mu);padding:8px 0 2px;border-top:1px solid rgba(255,255,255,.06)}
 </style></head><body>
 <div class="app"><aside id="sb"><div id="menu">
 <a class="it pri" id="t2chk" onclick="$('#sb').classList.remove('open');$('#fab').classList.remove('on');t2sync(1)">Trading 212 check</a>
@@ -509,6 +522,7 @@ function dhSet(c,i,act){if(!c||c._dh===i)return;c._dh=i;const o=(c.options&&c.op
  const gw=c.canvas.closest('.gw'),ov=gw&&(gw.querySelector('.gc')||gw.children[1]);
  if(ov){if(i>=0&&o.n){if(ov._h===undefined)ov._h=ov.innerHTML;const v=+o.v[i]||0;ov.innerHTML=`<span class="dhn">${esc(o.n[i])}</span><i class="dhv">${eur(v)}<em class="dhp">${PCT(o.T?v/o.T*100:0)}</em></i>`}else if(ov._h!==undefined){ov.innerHTML=ov._h;delete ov._h}}}
 const dhp={id:'dh',afterEvent(c,args){const e=args.event;if(!e||!['mousemove','mouseout','touchstart','touchmove','click'].includes(e.type))return;let i=-1;if(e.type!='mouseout'){const a=c.getElementsAtEventForMode(e,'nearest',{intersect:true},false);if(a.length)i=a[0].index}dhSet(c,i,false)}};
+function ddTog(i){const k=(window.DDK||[])[i];opt.ddk=opt.ddk===k?null:k;document.querySelectorAll('.dli.dd[data-dl="c2"]').forEach(r=>r.classList.toggle('open',window.DDK[+r.dataset.di]===opt.ddk));dhRow('c2',opt.ddk?i:-1)}
 function dhRow(id,i){dhSet(ch[id],i,true)}
 document.addEventListener('touchstart',e=>{for(const id in ch){const c=ch[id];if(c&&c._dh>=0&&c.canvas&&!c.canvas.contains(e.target)&&!(e.target.closest&&e.target.closest('.dli')))dhSet(c,-1,true)}},{passive:true});
 const LB={};const BA=()=>RM?false:{duration:1000,easing:'easeOutQuart',delay:c=>c.type==='data'&&c.mode==='default'?c.dataIndex*80:0};
@@ -538,6 +552,9 @@ const PQ=[[/superdividend/i,487.56,[['2026-11-19','2026-11-27',64.36]]],
  [/Alphabet/i,2.8704,[['2026-12-07','2026-12-14',0.58]]]];
 function seedPQ(){try{if(localStorage.getItem('pqseed1'))return;let n=0;PQ.forEach(([re,q,L])=>{const h=holdings().find(h=>re.test(nameOf(h.t)||h.name||''));if(!h)return;const m=S.meta[h.t]||(S.meta[h.t]={});L.forEach(([ex,pay,tot])=>{m.ann=(m.ann||[]).filter(x=>x.ex!=ex).concat([{ex,pay,amt:tot/q,cur:'EUR',pq:1}]);n++});m.ann.sort((a,b)=>a.ex<b.ex?-1:1)});if(n){save();FCC={};localStorage.setItem('pqseed1','1')}}catch(e){}}
 function render(){if(tab=='dvy')tab='dvd';cleanHold();seedFq();seedAnn();seedAnn2();seedPQ();seedAnn4();seedAnn5();drawPriv();applyF();drawFB();drawPF();FCC={};PFQ={};TXC=null;TXM=new Map();TXW={};document.querySelectorAll('#menu [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==tab));document.querySelectorAll('#bn [data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n=='dvd'?['dvd','dvm','dvy','dvc','dtx'].includes(tab):b.dataset.n=='more'?['dck'].includes(tab):b.dataset.n=='ana'?['ana','cash','act','ovl','spp'].includes(tab):b.dataset.n=='hold'?['hold','det'].includes(tab):b.dataset.n==tab));$('#ttl').textContent=tabs[tab];if(empty())return;({dash,dvd,dvr,dvc,dtx:dvt,cal,ana,ovl,cash,spp,hold,dck:datachk,act,det})[tab]()}
+const _render0=render,SCSEL='.stabs,.per,.atb,.fb,.c2chs,.nfl,.dxchs,.c2seg';let _lastTab=null;
+render=function(){const same=_lastTab===tab,S0=same?[...document.querySelectorAll(SCSEL)].map(e=>e.scrollLeft):[];_lastTab=tab;const r=_render0.apply(this,arguments);
+ try{document.querySelectorAll(SCSEL).forEach((e,i)=>{if(same&&S0[i]!=null)e.scrollLeft=S0[i];const a=e.querySelector('.on');if(a){const c=e.getBoundingClientRect(),b=a.getBoundingClientRect();if(b.left<c.left+8||b.right>c.right-8)e.scrollLeft+=(b.left+b.width/2)-(c.left+c.width/2)}})}catch(x){}return r};
 function costSeries(ks){const T=[...S.tx].filter(t=>['buy','sell'].includes(t.type)&&t.ticker).sort((a,b)=>a.date<b.date?-1:1),h={};let i=0,tot=0;return ks.map(k=>{while(i<T.length&&ym(T[i].date)<=k){const t=T[i++],x=h[t.ticker]||(h[t.ticker]={q:0,c:0}),b=x.c;if(t.type=='buy'){x.q+=t.qty;x.c+=t.amount}else{const a=x.q?x.c/x.q:0;x.c-=a*t.qty;x.q-=t.qty}tot+=x.c-b}return Math.max(tot,0)})}
 const PER=[['0','1T'],['7','1W'],['30','1M'],['90','3M'],['ytd','YTD'],['365','1J'],['max','MAX']],PCT=v=>(isFinite(v)?v:0).toFixed(2).replace('.',',')+' %',pl=(v,b)=>`<span class="pl ${v>=0?'up':'dn'}">${v>=0?'↑':'↓'} ${PCT(b?Math.abs(v)/b*100:0)}</span>`;
 function perStart(){const n=new Date(),p=opt.per||'max';if(p=='max')return'0000-00-00';if(p=='ytd')return n.getFullYear()+'-01-01';const d=new Date(n.getTime()-(+p)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -1169,7 +1186,7 @@ function secOf(t){const m=S.meta[t]||{};if(isETF(t)){const hs=(m.hsec||[]);if(hs
  return[[secN(m.sector)||'Unbekannt',100]]}
 const cName=n=>{if(!n)return 'Unbekannt';const c=CTRN[String(n).toLowerCase()];return c?ctrName(c):n};
 function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:'Tag',sector:'Sektor',region:'Region',country:'Land',type:'Produkttyp'};if(!D[opt.dim])opt.dim='t';
- const lt=!!opt.lt,LIM=opt.dim=='t'?500:opt.lim||15,g={},n={},add=(k,v,c=1)=>{g[k]=(g[k]||0)+v;n[k]=(n[k]||0)+c},nk=s=>String(s||'').toUpperCase().replace(/\..*$/,'').replace(/[^A-Z0-9]/g,''),
+ const lt=!!opt.lt,LIM=opt.dim=='t'?500:opt.lim||15,g={},n={},R={},CU={h:null},add=(k,v,c=1)=>{g[k]=(g[k]||0)+v;n[k]=(n[k]||0)+c;if(CU.h){const o=R[k]||(R[k]={}),q=o[CU.h.t]||(o[CU.h.t]={h:CU.h,v:0});q.v+=v}},nk=s=>String(s||'').toUpperCase().replace(/\..*$/,'').replace(/[^A-Z0-9]/g,''),
  etfs=H.filter(h=>isETF(h.t)),withH=etfs.filter(h=>((S.meta[h.t]||{}).hold||[]).length),withS=etfs.filter(h=>((S.meta[h.t]||{}).hsec||[]).length),direct={};
  const hasW=(m,k)=>(m[k]||[]).length,regW=m=>{if(!hasW(m,'hctry'))return null;const r={};m.hctry.forEach(x=>{const c=x[2]||CTRN[String(x[0]).toLowerCase()]||'',k=c?regOfCC(c):'Sonstige';r[k]=(r[k]||0)+(+x[1]||0)});return Object.entries(r)},
  wOf=m=>opt.dim=='sector'?m.hsec:opt.dim=='cur'?m.hcur:opt.dim=='country'?m.hctry:opt.dim=='region'?regW(m):null,
@@ -1181,7 +1198,7 @@ function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:
  dataE=etfs.filter(h=>{const m=S.meta[h.t]||{};return hasW(m,'hold')||hasW(m,'hsec')||hasW(m,'hctry')||hasW(m,'hcur')});
  const dn={};H.filter(h=>!isETF(h.t)).forEach(h=>{const m=S.meta[h.t]||{};direct[nk(m.ysym||m.sym||h.t)]=h.name||h.t;dn[nn(h.name)]=h.name||h.t});
  const cn=mkCanon();H.filter(h=>!isETF(h.t)).forEach(h=>{const m=S.meta[h.t]||{};cn({n:h.name||h.t,s:m.ysym||m.sym||h.t})});
- H.forEach(h=>{const m=S.meta[h.t]||{},v=mvOf(h);
+ H.forEach(h=>{CU.h=h;const m=S.meta[h.t]||{},v=mvOf(h);
   if(opt.dim=='tags'){const tg=m.tags||[];if(!tg.length)add('Ohne Tag',v);else tg.forEach(x=>add(x,v/tg.length));return}
   if(lt&&isETF(h.t)){
   if(opt.dim=='t'&&hasW(m,'hold')){let s=0;m.hold.forEach(x=>{const w=Math.min(+x.w||0,100-s);if(w<=0)return;s+=w;add(cn({n:x.n,s:x.s}),v*w/100,1)});if(s<100)add('Sonstige (ETF-Reste)',v*(100-s)/100,0);return}}
@@ -1192,6 +1209,11 @@ function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:
  const keep=e.filter(x=>!x[0].startsWith('Sonstige')),extra=e.filter(x=>x[0].startsWith('Sonstige'));
  const eAll=[...keep,...extra];if(keep.length>LIM){const rest=keep.slice(LIM),sum=rest.reduce((a,x)=>a+x[1],0)+extra.reduce((a,x)=>a+x[1],0),c=rest.reduce((a,x)=>a+n[x[0]],0)+extra.reduce((a,x)=>a+n[x[0]],0);e=[...keep.slice(0,LIM),['Sonstige',sum]];n['Sonstige']=c}else e=[...keep,...extra];
  const T=e.reduce((s,x)=>s+x[1],0)||1,col=e.map((x,i)=>x[0].startsWith('Sonstige')?'#8b8b92':PX(i)),pc=e.map(x=>x[1]/T*100),
+ DK=e.map(x=>x[0]),
+ DH=e.map(([k,v])=>{let ks=[k];if(k=='Sonstige'&&!R[k])ks=[...(keep.length>LIM?keep.slice(LIM).map(x=>x[0]):[]),...extra.map(x=>x[0])];const M={};ks.forEach(kk=>Object.values(R[kk]||{}).forEach(q=>{const o=M[q.h.t]||(M[q.h.t]={h:q.h,v:0});o.v+=q.v}));
+  const L=Object.values(M).filter(q=>q.v>0).sort((a,b)=>b.v-a.v);if(!L.length||(L.length==1&&nameOf(L[0].h.t)==k&&!isETF(L[0].h.t)))return '';
+  const row=q=>{const et=isETF(q.h.t),mv=mvOf(q.h)||1,sh=q.v/mv*100,tg=et?(sh<99.5?'ETF · '+PCT(sh).replace(' %','')+' % des ETF':'ETF'):'Direkt';return `<div class="ddr"><span class="ddn"><b>${esc(nameOf(q.h.t)||q.h.name||q.h.t)}</b><small>${tg}</small></span><span class="ddv"><b>${eur(q.v)}</b><small>${PCT(q.v/v*100)}</small></span></div>`};
+  const top=L.slice(0,12),rest=L.slice(12);return `<div class="ddt" onclick="event.stopPropagation()"><div class="ddh">Enthalten in <span>${L.length}</span></div>${top.map(row).join('')}${rest.length?`<div class="ddm">+ ${rest.length} weitere · ${eur(rest.reduce((a,q)=>a+q.v,0))}</div>`:''}</div>`}),
  ltOk=opt.dim=='t'?withH.length:opt.dim=='sector'?withS.length:opt.dim=='cur'?etfs.filter(h=>hasW(S.meta[h.t]||{},'hcur')).length:(opt.dim=='country'||opt.dim=='region')?etfs.filter(h=>hasW(S.meta[h.t]||{},'hctry')).length:0,
  sw=opt.dim=='t'?`<div class="row" style="margin:0 0 6px"><h3 style="margin:0">Wertpapiere nach ${lt?'Einzelposition':'Titel'}</h3><div class="sg2"><button class="${lt?'on':''}" onclick="opt.lt=!opt.lt;render()">Crack ETF</button></div></div>`:'',
  bar=opt.dim=='t'?`<div class="row" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 10px">${lt&&!ltOk?'<span class="mu" style="font-size:12px">Noch keine ETF-Inhalte vorhanden. Unter Mehr → Datencheck „ETF-Inhalte abrufen“ oder „Datenblätter laden (PDF, Excel, CSV)“, oder im ETF unter ✎ eintragen.</span>':lt?`<span class="mu" style="font-size:12px">${ltOk} von ${etfs.length} ETFs aufgebrochen${' (alle hinterlegten Positionen)'}</span>`:''}</div>`:'',
@@ -1202,7 +1224,7 @@ function ana(){const H=holdings().filter(h=>h.q>0.0001),D={t:'Einzelwerte',tags:
  const covD=['sector','cur','country','region'].includes(opt.dim)&&etfs.length&&ltOk<etfs.length?`<div class="mu" style="font-size:12px;margin:0 0 10px">${ltOk} von ${etfs.length} ETFs sind über Factsheet aufgeteilt, die übrigen stehen unter „Unbekannt“. <a class="more" onclick="tab='hold';render()">Factsheets hochladen</a></div>`:'';
  $('#m').innerHTML=atabs()+`<div class="atb">${Object.entries(D).map(([k,v])=>`<button class="${k==opt.dim?'on':''}" onclick="opt.dim='${k}';render()">${v}</button>`).join('')}</div>${covD}${bar}${bar2}${note}
  <div class="card" style="position:relative">${sw}<div class="gw" style="margin-top:0"><div class="cv" style="height:300px"><canvas id="c2"></canvas></div><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none"><span style="font-size:15px">Wertpapiere</span><b style="font-size:20px;margin-top:6px">${eur(T)}</b></div></div></div>
- <div class="card">${e.map(([k,v],i)=>`<div class="dli" data-dl="c2" data-di="${i}" onmouseenter="dhRow('c2',${i})" onmouseleave="dhRow('c2',-1)" style="margin-top:${i?14:0}px"><div class="row" style="margin:0 0 6px;align-items:flex-start;gap:12px"><span style="min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;font-size:15px">${esc(k)}</span><span style="text-align:right;white-space:nowrap;line-height:1.3"><b style="font-weight:600;font-size:15px">${PCT(pc[i])}</b><br><small class="mu">${eur(v)}${(n[k]||0)>1?' · '+n[k]+' Titel':''}</small></span></div><div class="trk"><i style="width:${pc[i]}%;background:${col[i]}"></i></div></div>`).join('')}</div>${allD}${cont}`;
+ <div class="card">${e.map(([k,v],i)=>`<div class="dli${DH[i]?' dd':''}${DK[i]===opt.ddk&&DH[i]?' open':''}" data-dl="c2" data-di="${i}" onmouseenter="dhRow('c2',${i})" onmouseleave="dhRow('c2',-1)" ${DH[i]?`onclick="ddTog(${i})"`:''} style="margin-top:${i?14:0}px"><div class="row" style="margin:0 0 6px;align-items:flex-start;gap:12px"><span style="min-width:0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;font-size:15px">${esc(k)}</span><span style="text-align:right;white-space:nowrap;line-height:1.3"><b style="font-weight:600;font-size:15px">${PCT(pc[i])}</b><br><small class="mu">${eur(v)}${(n[k]||0)>1?' · '+n[k]+' Titel':''}</small></span></div><div class="trk"><i style="width:${pc[i]}%;background:${col[i]}"></i></div>${DH[i]}</div>`).join('')}</div>${allD}${cont}`;window.DDK=DK;
  chart('c2',{type:'doughnut',data:{labels:e.map(x=>x[0]),datasets:[{data:e.map(x=>x[1]),backgroundColor:dhBg(col),hoverOffset:7,borderWidth:0,borderColor:'transparent',hoverBorderWidth:0,spacing:0,borderRadius:0}]},options:{layout:{padding:26},cutout:'66%',plugins:{legend:{display:false},pctlab:{pc,col},dh:{n:e.map(x=>x[0]),v:e.map(x=>x[1]),T},tooltip:{enabled:false}}},plugins:[pctlab,dhp]})}
 function mkCanon(){const symK={},nm={};return x=>{const s=String(x.s||'').toUpperCase().replace(/\..*$/,'').replace(/[^A-Z0-9]/g,''),k0=ovN(x.n);let k=s&&symK[s]?symK[s]:k0||s;if(s&&!symK[s])symK[s]=k;if(!nm[k])nm[k]=x.n;return nm[k]}}
 const ovN=s=>{const t=String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[.,'’"()\-\/]/g,' ');return(t.replace(/\b(inc|corp|corporation|co|company|plc|ag|se|nv|sa|spa|ltd|limited|llc|lp|holdings?|group|class|cl|ord|shs|adr|the|ab|asa|oyj|a|b|c|n|reit)\b/g,' ').replace(/\s+/g,' ').trim())||t.trim()},
