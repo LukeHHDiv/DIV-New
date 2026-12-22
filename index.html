@@ -1029,7 +1029,8 @@ const JNK=/\d[.,]\d|%|^(vergleichsindex|fonds\b|durchschnitt|anzahl|yield|baranl
 function parseSheet(lines){const hold=[],sec=[],ctry=[],cur=[],seenC=new Set(),seenU=new Set(),seenH=new Set(),seenS=new Set(),bad=/total|summe|gesamt|\bter\b|kosten|gebühr|fee|charge|rendite|return|yield|volatil|performance|ytd|anzahl|number|cash|derivat|futures|steuer|tax|ausschütt|distribution/i;
  let isin='',sc='';lines=lines.flatMap(splitPairs);lines.forEach(l=>{const hd=secHead(l);if(hd){sc=hd;return}const im=l.match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/);if(!isin&&im)isin=im[0];
   const m=l.match(/^(.*?)[\s.:]+(\d{1,3}(?:[.,]\d{1,3})?)\s*%\s*$/)||l.match(/^(\d{1,3}(?:[.,]\d{1,3})?)\s*%\s+(.+)$/);if(!m)return;
-  let n,w;if(/^\d/.test(m[1])&&m[2]&&isNaN(+m[2].replace(',','.'))){w=m[1];n=m[2]}else{n=m[1];w=m[2]}w=+String(w).replace(',','.');if(sc=='x')return;n=n.replace(/^[\s\d.)\-–•*]+(?=[A-Za-zÄÖÜ])/,'').replace(/\s{2,}/g,' ').trim();
+  let n,w;if(/^\d/.test(m[1])&&m[2]&&isNaN(+m[2].replace(',','.'))){w=m[1];n=m[2]}else{n=m[1];w=m[2]}w=+String(w).replace(',','.');if(sc=='x')return;n=n.replace(/^[\s\d.)\-–•*]+(?=[A-Za-zÄÖÜ])/,'').replace(/\s{2,}/g,' ').trim();n=n.replace(/^[lI•·▪●○]\s+(?=\S)/,'').replace(/^\(cid:\d+\)\s*/,'');
+  if(/^(restliche|übrige|uebrige|remaining|rest\b|\d*\s*größte|\d*\s*groesste|top\s*\d+|largest)/i.test(n)||/indexpositionen|\bpositionen\b/i.test(n))return;
   if(!(w>0&&w<=100)||n.length<2||!/[A-Za-zÄÖÜäöü]{3}/.test(n))return;const key=n.toLowerCase();
   if(SECM[key]){const s=SECM[key];if(!seenS.has(s)){seenS.add(s);sec.push([s,w])}return}
   if(CTRN[key]){const c=CTRN[key];if(!seenC.has(c)){seenC.add(c);ctry.push([ctrName(c),w,c])}return}
