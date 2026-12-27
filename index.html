@@ -334,7 +334,7 @@ let TX={};try{TX=JSON.parse(localStorage.getItem('taxset')||'{}')}catch(e){}
 let TXC=null,TXM=new Map(),TXW={};
 const TS=()=>({fb:TX.fb??1000,kist:TX.kist||0,tfs:TX.tfs??30,vp:TX.vp||0,all:!!TX.all});
 const WHT={US:15,CH:35,FR:12.8,NL:15,CA:15,DK:27,ES:19,IT:26,SE:30,FI:35,NO:25,AT:27.5,BE:30,JP:15.315,AU:0,GB:0,IE:0,LU:0,DE:0,SG:0,HK:0};
-const etfNm=n=>/\b(etf|etc|etn|ucits)\b|ishares|xtrackers|vanguard (ftse|s&p|usd|global|funds)|amundi|spdr|lyxor|wisdomtree|global x|vaneck|invesco (physical|s&p|msci)|l&g .*(etf|ucits)/i.test(n||'');
+const etfNm=n=>/\b(etf|etc|etn|ucits)\b|ishares|xtrackers|vanguard (ftse|s&p|usd|global|funds)|amundi|spdr|lyxor|wisdomtree|global x|vaneck|invesco (physical|s&p|msci)|l&g .*(etf|ucits)|hsbc|fidelity|jpmorgan.*(etf|ucits)|ubs.*(etf|ucits)|dws|first trust|franklin|state street|epra|nareit/i.test(n||'');
 const isETF=t=>{const m=S.meta[t]||{};return /etf|fonds/i.test(m.type||'')||(!m.type&&etfNm(nameOf(t)))};
 const whtOf=t=>{if(t in TXW)return TXW[t];const i=(S.tx.find(x=>x.ticker==t&&x.isin)||{}).isin||'',c=i.slice(0,2).toUpperCase();return TXW[t]=Math.min(.6,(WHT[c]??15)/100)};
 const grossOf=x=>x.gross>x.amount+.005?x.gross:x.amount/(1-whtOf(x.ticker));
@@ -1037,7 +1037,7 @@ function factCard(t,h){const m=S.meta[t]||{},f=m.fact||{},hold=(m.hold||[]).slic
  bars=hold.slice(0,5).map(x=>`<div class="pbr"><span>${esc(x.n)}</span><div><i style="width:${Math.min(100,x.w*2.5)}%;background:var(--ac)"></i></div><b>${PCT(x.w)}</b></div>`).join(''),
  sums=[['Sektoren',m.hsec],['Länder',m.hctry],['Währungen',m.hcur]].filter(x=>(x[1]||[]).length).map(x=>`<tr><td style="text-align:left">${x[0]}</td><td style="text-align:right;font-size:13px">${top(x[1],3)}</td></tr>`).join(''),
  id=esc(t),has=rows.length||bars||sums,real=rows.filter(x=>x[0]!='Positionen');
- if(!real.length&&(m.fs||m.fact||hold.length||(m.hsec||[]).length))return '';
+ if(!real.length&&(m.fs||m.fact||hold.length||(m.hsec||[]).length))return et&&!hold.length?`<div class="card"><div class="row"><h3 style="margin:0">Positionen</h3><span class="mu" style="font-size:12px">noch nicht vorhanden</span></div><div class="mu" style="font-size:13px;margin-top:6px">Für diesen ETF sind noch keine Einzelpositionen hinterlegt.</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" onclick="pickPdf('${id}')">Datenblatt hochladen</button></div></div>`:'';
  return `<div class="card"><div class="row"><h3 style="margin:0">Factsheet</h3><span class="mu" style="font-size:12px">${m.fs?'Stand '+m.fs.split('-').reverse().join('.'):'noch nicht vorhanden'}</span></div>
  ${rows.length?`<table style="margin-top:8px">${rows.map(r=>`<tr><td style="text-align:left">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:`<div class="mu" style="font-size:13px;margin-top:6px">${m.fs?'Im Dokument wurden keine Kennzahlen erkannt. Positionen, Sektoren und Länder stehen in den Karten darunter, soweit vorhanden.':'Für diesen Titel liegen noch keine Factsheet-Daten vor.'}</div>`}
  ${real.length?'':`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" onclick="pickPdf('${id}')">Factsheet hochladen</button></div>`}${et&&!(m.fs||m.fact)||et&&!(m.hold||[]).length?`<div class="mu" style="font-size:12px;margin-top:10px">${!(m.fs||m.fact)&&!(m.hold||[]).length?'Factsheet und ETF-Positionen fehlen noch.':!(m.fs||m.fact)?'Factsheet fehlt noch.':'ETF-Positionen fehlen noch.'} Das Datenblatt gibt es auf <a class="more" href="${jeUrl(t)}" target="_blank" rel="noopener">justETF ↗</a></div>`:''}</div>`}
