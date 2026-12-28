@@ -1134,14 +1134,14 @@ const numOf=v=>{if(typeof v=='number')return v;let s=String(v==null?'':v).replac
 function csvTab(t){const L=t.split(/\r?\n/).slice(0,40),cnt=c=>L.reduce((s,l)=>s+l.split(c).length-1,0),d=cnt(';')>=3?';':cnt('\t')>=3?'\t':',',rows=[];let r=[],c='',q=false;
  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==d){r.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}
  if(c||r.length){r.push(c);rows.push(r)}return rows}
-function parseTable(rows){const H=/gewicht|weight|anteil|% of|%\s*net|% vom|% des|prozent|allocation/i,Nm=/^(name|bezeichnung|holding|holdings|position|emittent|wertpapier|security|issuer|titel|instrument|company|unternehmen)/i;let hi=-1;
+function parseTable(rows){const H=/gewicht|weight|anteil|% of|%\s*net|% vom|% des|% der|prozent|allocation/i,Nm=/^(name|bezeichnung|holding|holdings|position|emittent|wertpapier|security|issuer|titel|instrument|company|unternehmen)/i;let hi=-1;
  for(let i=0;i<Math.min(rows.length,80);i++){const r=rows[i].map(x=>String(x==null?'':x).trim());if(r.some(x=>H.test(x))&&r.some(x=>Nm.test(x)||/name|bezeichn|holding/i.test(x))){hi=i;break}}
  if(hi<0)return null;const hd=rows[hi].map(x=>String(x==null?'':x).trim()),col=re=>hd.findIndex(x=>re.test(x));
- let cN=hd.findIndex(x=>/^(name|bezeichnung|holding name|name des wertpapiers|security name|issuer name)\s*$/i.test(x));if(cN<0)cN=hd.findIndex(x=>Nm.test(x));if(cN<0)cN=col(/name|bezeichn|holding/i);let cW=col(/gewicht|weight|% of|%\s*net|% vom|% des/i);if(cW<0)cW=col(H);
+ let cN=hd.findIndex(x=>/^(name|bezeichnung|holding name|name des wertpapiers|security name|issuer name)\s*$/i.test(x));if(cN<0)cN=hd.findIndex(x=>Nm.test(x));if(cN<0)cN=col(/name|bezeichn|holding/i);let cW=col(/gewicht|weight|% of|%\s*net|% vom|% des|% der/i);if(cW<0)cW=col(H);
  const cT=col(/ticker|symbol|kürzel/i),cS=col(/sektor|sector|branche|industry/i),cC=col(/^(land|country|location|standort|domizil|sitz)/i),cU=col(/währung|currency|ccy|^cur\b/i),cA=col(/asset|anlageklasse|assetklasse/i);
  if(cN<0||cW<0)return null;const hold=[],bad=/^(total|summe|gesamt|barmittel|sonstige)\b|cash|derivat|future|swap|forward|währungs|money market/i;let tot=0;
  for(let i=hi+1;i<rows.length;i++){const r=rows[i],n=String(r[cN]==null?'':r[cN]).trim(),w=numOf(r[cW]);if(!n||!(w>0)||n.length<2||bad.test(n)||junkName(n))continue;if(cA>=0&&/cash|derivat|future|swap|forward|money/i.test(String(r[cA])))continue;tot+=w;hold.push({n,s:cT>=0?String(r[cT]||'').trim():'',w,r})}
- if(!hold.length)return null;const k=tot<=1.5?100:1,sec={},ctry={},cur={},g=(o,key,w)=>{o[key]=(o[key]||0)+w};
+ if(!hold.length)return null;if(hd.some(x=>/f[äa]lligkeit|maturity|zinsrate|coupon|kupon|nennwert/i.test(x))){const M={};hold.forEach(x=>{const key=x.n.toLowerCase();if(M[key]){M[key].w+=x.w;M[key].r=null}else M[key]=x});hold.length=0;Object.values(M).sort((a,b)=>b.w-a.w).forEach(x=>hold.push(x))}const k=tot<=1.5?100:1,sec={},ctry={},cur={},g=(o,key,w)=>{o[key]=(o[key]||0)+w};
  hold.forEach(x=>{x.w=Math.round(x.w*k*1000)/1000;const r=x.r;
   if(cS>=0){const v=String(r[cS]||'').trim();if(v&&v!='-')g(sec,SECM[v.toLowerCase()]||v,x.w)}
   if(cC>=0){const v=String(r[cC]||'').trim();if(v&&v!='-'){const c=CTRN[v.toLowerCase()];g(ctry,c?c+'|'+ctrName(c):'|'+v,x.w)}}
