@@ -1154,8 +1154,8 @@ function parseTable(rows){const H=/gewicht|weight|anteil|% of|%\s*net|% vom|% de
  const cT=col(/ticker|symbol|kürzel/i),cS=col(/sektor|sector|branche|industry/i),cC=col(/^(land|country|location|standort|domizil|sitz)/i),cU=col(/währung|currency|ccy|^cur\b/i),cA=col(/asset|anlageklasse|assetklasse/i);
  if(cN<0||cW<0)return null;const hold=[],bad=/^(total|summe|gesamt|barmittel|sonstige)\b|cash|derivat|future|swap|forward|währungs|money market/i;let tot=0;
  for(let i=hi+1;i<rows.length;i++){const r=rows[i],n=String(r[cN]==null?'':r[cN]).trim(),w=numOf(r[cW]);if(!n||!(w>0)||n.length<2||bad.test(n)||junkName(n))continue;if(cA>=0&&/cash|derivat|future|swap|forward|money/i.test(String(r[cA])))continue;tot+=w;hold.push({n,s:cT>=0?String(r[cT]||'').trim():'',w,r})}
- if(!hold.length)return null;if(hd.some(x=>/f[äa]lligkeit|maturity|zinsrate|coupon|kupon|nennwert/i.test(x))){const M={};hold.forEach(x=>{const key=x.n.toLowerCase();if(M[key]){M[key].w+=x.w;M[key].r=null}else M[key]=x});hold.length=0;Object.values(M).sort((a,b)=>b.w-a.w).forEach(x=>hold.push(x))}const k=tot<=1.5?100:1,sec={},ctry={},cur={},g=(o,key,w)=>{o[key]=(o[key]||0)+w};
- hold.forEach(x=>{x.w=Math.round(x.w*k*1000)/1000;const r=x.r;
+ if(!hold.length)return null;const k=tot<=1.5?100:1,all=hold.slice();if(hd.some(x=>/f[äa]lligkeit|maturity|zinsrate|coupon|kupon|nennwert/i.test(x))){const M={};hold.forEach(x=>{const key=x.n.toLowerCase();if(M[key])M[key].w+=x.w;else M[key]={n:x.n,s:x.s,w:x.w}});hold.length=0;Object.values(M).sort((a,b)=>b.w-a.w).forEach(x=>{x.w=Math.round(x.w*k*1000)/1000;hold.push(x)})}const sec={},ctry={},cur={},g=(o,key,w)=>{o[key]=(o[key]||0)+w};
+ all.forEach(x=>{x.w=Math.round(x.w*k*1000)/1000;const r=x.r;
   if(cS>=0){const v=String(r[cS]||'').trim();if(v&&v!='-')g(sec,SECM[v.toLowerCase()]||v,x.w)}
   if(cC>=0){const v=String(r[cC]||'').trim();if(v&&v!='-'){const c=CTRN[v.toLowerCase()];g(ctry,c?c+'|'+ctrName(c):'|'+v,x.w)}}
   if(cU>=0){const v=String(r[cU]||'').trim();if(v&&v!='-')g(cur,CURM[v.toLowerCase()]||v.toUpperCase(),x.w)}delete x.r});
